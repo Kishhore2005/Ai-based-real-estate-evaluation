@@ -1,0 +1,59 @@
+# -----------------------------
+# Secrets and local env files
+# -----------------------------
+.env
+.env.*
+.env.local
+!.env.example
+!.env.sample
+
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample
+
+# -----------------------------
+# Python
+# -----------------------------
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/
+**/venv/
+
+# -----------------------------
+# Node / Frontend
+# -----------------------------
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+**/.cache/
+
+# -----------------------------
+# IDE / OS files
+# -----------------------------
+.DS_Store
+Thumbs.db
+
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# -----------------------------
+# ML models and heavy artifacts
+# -----------------------------
+backend/model/
+**/*.pkl
+**/*.joblib
+**/*.h5
+**/*.pt
+**/*.onnx
+
+# Generated image dataset tree (very large)
+frontend/public/images.cv_ik6a6kodape09t4sj5yhzcw/data/

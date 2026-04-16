@@ -1,0 +1,238 @@
+import React, { useEffect, useState } from "react";
+import Papa from "papaparse";
+import HouseCard from "../components/HouseCard";
+import Chatbot from "../components/ChatBot";
+import MapView from "../components/MapView";
+import PowerBIDashboard from "../components/PowerBIDashboard";
+import { ChevronDownIcon, ChevronUpIcon, HomeIcon } from "@heroicons/react/24/outline";
+import { motion, AnimatePresence } from "framer-motion";
+
+const Dashboard = () => {
+  const [houses, setHouses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showHouses, setShowHouses] = useState(false);
+
+  useEffect(() => {
+    fetch("/House Price India.csv")
+      .then((response) => response.text())
+      .then((csvData) => {
+        Papa.parse(csvData, {
+          header: true,
+          complete: function (results) {
+            const validLocations = results.data
+              .filter(
+                (row) =>
+                  row.Lattitude &&
+                  row.Longitude &&
+                  !isNaN(parseFloat(row.Lattitude)) &&
+                  !isNaN(parseFloat(row.Longitude))
+              )
+              .slice(0, 200)
+              .map((row) => ({
+                Lattitude: parseFloat(row.Lattitude),
+                Longitude: parseFloat(row.Longitude),
+                price: row.price || "N/A",
+                bedrooms: row["number of bedrooms"] || "N/A",
+                bathrooms: row["number of bathrooms"] || "N/A",
+                areaSqft: row["living area"] || "N/A",
+                formattedPrice: row.Price
+                  ? `₹${Number(row.Price).toLocaleString()}`
+                  : "N/A",
+              }));
+            setHouses(validLocations);
+            setLoading(false);
+          },
+          error: function (error) {
+            console.error("Error parsing CSV:", error);
+            setLoading(false);
+          },
+        });
+      })
+      .catch((error) => {
+        console.error("Error fetching CSV:", error);
+        setLoading(false);
+      });
+  }, []);
+
+  return (
+    <div style={{ padding: "40px", minHeight: "100vh" }}>
+      <motion.h1 
+        initial={{ opacity: 0, y: -30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        style={{ color: "var(--accent)", textAlign: "center", marginBottom: "40px", fontSize: "2.5rem" }}
+      >
+        Real Estate Analytics Dashboard
+      </motion.h1>
+
+      {/* Power BI Dashboard - First Section */}
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, delay: 0.2 }}
+        style={{
+          marginBottom: "60px",
+          width: "100%",
+        }}
+      >
+        <h2
+          style={{
+            textAlign: "center",
+            color: "var(--accent)",
+            marginBottom: "20px",
+            fontSize: "1.8rem",
+            fontWeight: "600",
+          }}
+        >
+          📊 Power BI Insights
+        </h2>
+        <div
+          style={{
+            height: "900px",
+            width: "100%",
+            borderRadius: "16px",
+            overflow: "hidden",
+            boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
+            border: "1px solid #e0e0e0",
+            backgroundColor: "#ffffff",
+          }}
+        >
+          <PowerBIDashboard />
+        </div>
+      </motion.div>
+
+      {/* Map View - Second Section */}
+      <motion.div 
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, delay: 0.4 }}
+        style={{ marginTop: "60px", marginBottom: "60px" }}
+      >
+        <h2 style={{ textAlign: "center", color: "var(--accent)", fontSize: "1.8rem", fontWeight: "600", marginBottom: "20px" }}>
+          🗺️ Property Locations
+        </h2>
+        {loading ? (
+          <div style={{ textAlign: "center", padding: "40px", color: "#666" }}>
+            <p>Loading map data...</p>
+          </div>
+        ) : (
+          <div style={{ 
+            borderRadius: "16px", 
+            overflow: "hidden", 
+            boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
+            border: "1px solid #e0e0e0"
+          }}>
+            <MapView items={houses} zoom={12} />
+          </div>
+        )}
+      </motion.div>
+
+      {/* Browse Houses Button - Collapsible Section */}
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, delay: 0.6 }}
+        style={{ 
+          marginTop: "60px",
+          marginBottom: "40px" 
+        }}
+      >
+        <div style={{ textAlign: "center", marginBottom: "30px" }}>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setShowHouses(!showHouses)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "12px",
+              padding: "16px 32px",
+              fontSize: "1.1rem",
+              fontWeight: "600",
+              color: "#000",
+              backgroundColor: "var(--accent)",
+              border: "none",
+              borderRadius: "12px",
+              cursor: "pointer",
+              boxShadow: "0 4px 20px rgba(255,214,10,0.3)",
+              transition: "all 0.3s ease",
+            }}
+          >
+            <HomeIcon style={{ width: "24px", height: "24px" }} />
+            <span>{showHouses ? "Hide" : "Browse"} Available Properties</span>
+            {showHouses ? (
+              <ChevronUpIcon style={{ width: "20px", height: "20px" }} />
+            ) : (
+              <ChevronDownIcon style={{ width: "20px", height: "20px" }} />
+            )}
+          </motion.button>
+          {!showHouses && (
+            <p style={{ marginTop: "12px", color: "#666", fontSize: "0.95rem" }}>
+              {houses.length} properties available
+            </p>
+          )}
+        </div>
+
+        <AnimatePresence>
+          {showHouses && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+              style={{ overflow: "hidden" }}
+            >
+              <motion.div
+                initial={{ y: 20 }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+              >
+                <h2 
+                  style={{ 
+                    textAlign: "center", 
+                    color: "var(--accent)", 
+                    fontSize: "1.8rem", 
+                    fontWeight: "600",
+                    marginBottom: "30px" 
+                  }}
+                >
+                  🏘️ Property Listings
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {loading ? (
+                    <p style={{ gridColumn: "1 / -1", textAlign: "center", color: "#666" }}>
+                      Loading properties...
+                    </p>
+                  ) : (
+                    houses.map((house, index) => (
+                      <motion.div
+                        key={index}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.4, delay: index * 0.05 }}
+                      >
+                        <HouseCard
+                          title={`Property #${index + 1}`}
+                          location={`${house.Lattitude}, ${house.Longitude}`}
+                          beds={house.bedrooms}
+                          baths={house.bathrooms}
+                          areaSqft={`${house.areaSqft} sq.ft`}
+                          priceTag={house.formattedPrice}
+                          image="/default-house.jpg"
+                        />
+                      </motion.div>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+
+      <Chatbot />
+    </div>
+  );
+};
+
+export default Dashboard;

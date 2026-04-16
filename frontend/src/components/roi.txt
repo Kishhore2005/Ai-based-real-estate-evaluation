@@ -1,0 +1,342 @@
+import React, { useState, useEffect } from "react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+
+const RoiAnalysis = () => {
+  // MAIN PROPERTY ANALYSIS (Single property you're analyzing)
+  const [mainProperty, setMainProperty] = useState({
+    price: 3503436,
+    rentalIncome: 45000,
+    appreciationRate: 8,
+    investmentYears: 5
+  });
+
+  // COMPARISON PROPERTIES (For side-by-side comparison)
+  const [comparisonProperties, setComparisonProperties] = useState([
+    { id: 1, price: 3503436, rentalIncome: 45000, appreciationRate: 8 },
+  ]);
+
+  const [rate, setRate] = useState(16.56);
+  const [years, setYears] = useState(1);
+  const [emi, setEmi] = useState(0);
+  const [totalInterest, setTotalInterest] = useState(0);
+  const [roi, setRoi] = useState(0);
+  const [rentalYield, setRentalYield] = useState(0);
+  const [cashFlow, setCashFlow] = useState(0);
+  const [marketTiming, setMarketTiming] = useState("Neutral");
+
+  useEffect(() => {
+    calculateEMI();
+    calculateInvestmentMetrics();
+    calculateMarketTiming();
+  }, [mainProperty, rate, years]);
+
+  const calculateEMI = () => {
+    const r = rate / (12 * 100);
+    const n = years * 12;
+    const emiValue = (mainProperty.price * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    const totalPay = emiValue * n;
+    const interest = totalPay - mainProperty.price;
+
+    setEmi(emiValue);
+    setTotalInterest(interest);
+  };
+
+  const calculateInvestmentMetrics = () => {
+    const annualRentalIncome = mainProperty.rentalIncome * 12;
+    const yieldValue = (annualRentalIncome / mainProperty.price) * 100;
+    const futureValue = mainProperty.price * Math.pow(1 + mainProperty.appreciationRate / 100, mainProperty.investmentYears);
+    const totalReturn = futureValue + annualRentalIncome * mainProperty.investmentYears - mainProperty.price - totalInterest;
+    const roiValue = (totalReturn / mainProperty.price) * 100;
+    const monthlyCashFlow = mainProperty.rentalIncome - emi;
+
+    setRoi(roiValue);
+    setRentalYield(yieldValue);
+    setCashFlow(monthlyCashFlow);
+  };
+
+  const calculateMarketTiming = () => {
+    const marketScore = Math.random() * 100;
+    if (marketScore > 70) setMarketTiming("Buy");
+    else if (marketScore < 30) setMarketTiming("Sell");
+    else setMarketTiming("Neutral");
+  };
+
+  // Update main property
+  const updateMainProperty = (field, value) => {
+    setMainProperty(prev => ({
+      ...prev,
+      [field]: Number(value) || prev[field]
+    }));
+  };
+
+  // Add comparison property
+  const addComparisonProperty = () => {
+    setComparisonProperties([
+      ...comparisonProperties,
+      { 
+        id: comparisonProperties.length + 1, 
+        price: mainProperty.price, 
+        rentalIncome: mainProperty.rentalIncome, 
+        appreciationRate: mainProperty.appreciationRate 
+      },
+    ]);
+  };
+
+  const updateComparisonProperty = (id, field, value) => {
+    setComparisonProperties(
+      comparisonProperties.map((prop) =>
+        prop.id === id ? { ...prop, [field]: Number(value) || prop[field] } : prop
+      )
+    );
+  };
+
+  // Chart data for comparison
+  const comparisonChartData = comparisonProperties.map((prop) => ({
+    name: `Property ${prop.id}`,
+    ROI: (
+      ((prop.price * Math.pow(1 + prop.appreciationRate / 100, mainProperty.investmentYears) +
+        prop.rentalIncome * 12 * mainProperty.investmentYears -
+        prop.price -
+        totalInterest) /
+        prop.price) *
+      100
+    ).toFixed(2),
+    Risk: Math.random() * 10,
+  }));
+
+  return (
+    <div className="min-h-screen bg-black p-4 md:p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="bg-gradient-to-br from-gray-900 to-black rounded-3xl shadow-2xl p-6 md:p-8 border border-yellow-500/20">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="bg-yellow-400 p-3 rounded-xl">
+              <svg className="w-8 h-8 text-black" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
+                <path d="M6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
+              </svg>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-bold text-yellow-400">ROI/CMI ANALYSIS</h1>
+          </div>
+
+          {/* MAIN PROPERTY ANALYSIS SECTION */}
+          <div className="mb-12">
+            <h2 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-6 text-center">Analyze Your Property</h2>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
+              {/* Left Panel - Inputs */}
+              <div className="space-y-6 md:space-y-8">
+                {/* Property Value */}
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2">
+                    <label className="text-yellow-400 text-base md:text-lg font-medium">
+                      Property Value <span className="text-red-500">*</span>:
+                    </label>
+                    <input
+                      type="number"
+                      value={mainProperty.price}
+                      onChange={(e) => updateMainProperty("price", e.target.value)}
+                      className="w-full sm:w-32 px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min="100000"
+                    max="10000000"
+                    step="10000"
+                    value={mainProperty.price}
+                    onChange={(e) => updateMainProperty("price", e.target.value)}
+                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
+
+                {/* Monthly Rental Income */}
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2">
+                    <label className="text-yellow-400 text-base md:text-lg font-medium">
+                      Monthly Rental Income:
+                    </label>
+                    <input
+                      type="number"
+                      value={mainProperty.rentalIncome}
+                      onChange={(e) => updateMainProperty("rentalIncome", e.target.value)}
+                      className="w-full sm:w-32 px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min="10000"
+                    max="100000"
+                    step="1000"
+                    value={mainProperty.rentalIncome}
+                    onChange={(e) => updateMainProperty("rentalIncome", e.target.value)}
+                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
+
+                {/* Appreciation Rate */}
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2">
+                    <label className="text-yellow-400 text-base md:text-lg font-medium">
+                      Annual Appreciation Rate (%):
+                    </label>
+                    <input
+                      type="number"
+                      value={mainProperty.appreciationRate}
+                      onChange={(e) => updateMainProperty("appreciationRate", e.target.value)}
+                      className="w-full sm:w-32 px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="20"
+                    step="0.5"
+                    value={mainProperty.appreciationRate}
+                    onChange={(e) => updateMainProperty("appreciationRate", e.target.value)}
+                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
+
+                {/* Investment Period */}
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2">
+                    <label className="text-yellow-400 text-base md:text-lg font-medium">
+                      Investment Period (Years):
+                    </label>
+                    <input
+                      type="number"
+                      value={mainProperty.investmentYears}
+                      onChange={(e) => updateMainProperty("investmentYears", e.target.value)}
+                      className="w-full sm:w-32 px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="30"
+                    step="1"
+                    value={mainProperty.investmentYears}
+                    onChange={(e) => updateMainProperty("investmentYears", e.target.value)}
+                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
+
+                {/* Results */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+                  <div className="bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-2xl p-4 md:p-6 text-center">
+                    <p className="text-black text-xs md:text-sm mb-2 font-semibold">ROI (%):</p>
+                    <p className="text-black text-lg md:text-xl font-bold">{roi.toFixed(2)}%</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-2xl p-4 md:p-6 text-center">
+                    <p className="text-black text-xs md:text-sm mb-2 font-semibold">Rental Yield (%):</p>
+                    <p className="text-black text-lg md:text-xl font-bold">{rentalYield.toFixed(2)}%</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-2xl p-4 md:p-6 text-center">
+                    <p className="text-black text-xs md:text-sm mb-2 font-semibold">Monthly Cash Flow:</p>
+                    <p className="text-black text-lg md:text-xl font-bold">Rs. {Math.round(cashFlow).toLocaleString("en-IN")}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Panel - Analytics */}
+              <div className="flex flex-col items-center justify-center">
+                <div className="text-center mb-8">
+                  <h3 className="text-yellow-400 text-xl md:text-2xl font-bold mb-2">Market Timing Advisor</h3>
+                  <p className="text-gray-400 text-xs md:text-sm">Recommendation: <span className="font-bold text-lg">{marketTiming}</span></p>
+                </div>
+                
+                <div className="w-full h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={comparisonChartData}>
+                      <XAxis dataKey="name" stroke="#FCD34D" />
+                      <YAxis stroke="#FCD34D" />
+                      <Tooltip />
+                      <Bar dataKey="ROI" fill="#2DD4BF" name="ROI %" />
+                      <Bar dataKey="Risk" fill="#A78BFA" name="Risk Score" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                
+                <div className="mt-6 text-center">
+                  <p className="text-gray-400 text-xs md:text-sm">Compare ROI and Risk across different property investments</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* PROPERTY COMPARISON TOOL SECTION */}
+          <div className="mt-12">
+            <h2 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-8 text-center">Compare Multiple Properties</h2>
+            <div className="text-center mb-6">
+              <p className="text-gray-400 mb-4">Add other properties to compare with your main property</p>
+              <button
+                onClick={addComparisonProperty}
+                className="bg-yellow-400 text-black font-bold py-2 px-4 rounded-lg hover:bg-yellow-300"
+              >
+                + Add Comparison Property
+              </button>
+            </div>
+            <div className="space-y-6">
+              {comparisonProperties.map((prop) => (
+                <div key={prop.id} className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-4 md:p-6">
+                  <h3 className="text-yellow-400 font-bold mb-4">Comparison Property {prop.id}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-yellow-400 text-sm font-medium">Price:</label>
+                      <input
+                        type="number"
+                        value={prop.price}
+                        onChange={(e) => updateComparisonProperty(prop.id, "price", e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-yellow-400 text-sm font-medium">Monthly Rental Income:</label>
+                      <input
+                        type="number"
+                        value={prop.rentalIncome}
+                        onChange={(e) => updateComparisonProperty(prop.id, "rentalIncome", e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-yellow-400 text-sm font-medium">Appreciation Rate (%):</label>
+                      <input
+                        type="number"
+                        value={prop.appreciationRate}
+                        onChange={(e) => updateComparisonProperty(prop.id, "appreciationRate", e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-black text-yellow-400 border-2 border-yellow-400 focus:outline-none focus:border-yellow-300"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        .slider::-webkit-slider-thumb {
+          appearance: none;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #FCD34D;
+          cursor: pointer;
+          border: 3px solid black;
+        }
+        .slider::-moz-range-thumb {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #FCD34D;
+          cursor: pointer;
+          border: 3px solid black;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default RoiAnalysis;
